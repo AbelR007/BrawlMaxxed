@@ -70,9 +70,23 @@ export const BrawlerSearchInput: React.FC<BrawlerSearchInputProps> = ({
         );
       })
       .sort((a, b) => {
-        const aStarts = normalizeSearch(a.name).startsWith(normQ) ? 1 : 0;
-        const bStarts = normalizeSearch(b.name).startsWith(normQ) ? 1 : 0;
+        const aNorm = normalizeSearch(a.name);
+        const bNorm = normalizeSearch(b.name);
+        // 1. Exact name match always wins (e.g. "bo" -> Bo #1 above Bolt/Bonnie)
+        const aExact = aNorm === normQ ? 1 : 0;
+        const bExact = bNorm === normQ ? 1 : 0;
+        if (aExact !== bExact) return bExact - aExact;
+
+        // 2. Prefix match before mid-word substring
+        const aStarts = aNorm.startsWith(normQ) ? 1 : 0;
+        const bStarts = bNorm.startsWith(normQ) ? 1 : 0;
         if (aStarts !== bStarts) return bStarts - aStarts;
+
+        // 3. Shorter prefix matches first when both start with query (Bo before Bolt/Bonnie)
+        if (aStarts && bStarts && aNorm.length !== bNorm.length) {
+          return aNorm.length - bNorm.length;
+        }
+
         const ap = primeIds.has(a.id) ? 1 : 0;
         const bp = primeIds.has(b.id) ? 1 : 0;
         if (ap !== bp) return bp - ap;
